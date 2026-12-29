@@ -2,6 +2,17 @@
 
 Every release of the `grounded` plugin. The version matches `version` in `.claude-plugin/plugin.json`.
 
+## 0.4.0
+
+- New skill `showcase-ui`: films a real UI component, pattern or screen as a short presentation video. Four actions: `storyboard` (capture the running component, write the film, read it as stills and in a browser), `render` (4K MP4 with its sound track), `sound` (new cues, timbre or level on the same picture) and `check` (the film's rules, the video's streams, a scan for broken frames, each cue found at its time).
+  - The grammar is written as rules with numbers: held shots joined by cuts, one tilted angle drawn without perspective, a drifting camera, a depth of field that follows what the user acts on, black and white on a white or a black ground, the component's own motion, one sound per user action. The engine checks the measurable ones and blocks a render on an error.
+  - The capture copies the running component in each state of the story: markup, source stylesheets in cascade order, fonts and images, and what the markup alone does not say (field values, hover and focus, scroll positions, canvas pixels). What it cannot carry is printed.
+  - An engine and a kit of interactions run inside the film page: typing, key presses, taps, a highlight that slides, lists that filter and reorder, captured states applied to live elements, scrolling. A film is one `film.js`, a pure function of time, so the browser, the stills and every render worker draw the same frame.
+  - Scripts in Node: `capture`, `build`, `stills`, `render` (parallel browsers, a repair pass for frames captured before they finished drawing, encode), `sound` (offline synthesis, peak at -8 dBFS) and `check`. Prerequisites: Node 18, Playwright with Chromium, FFmpeg.
+  - Interaction sounds by ruido 0.2.4, vendored under its MIT license with an update script. `CREDITS.md` names its authors and the projects it builds on.
+  - A complete example, `examples/command-menu`, with its page, capture plan and film.
+- `AGENTS.md`: Node scripts are allowed where a skill ships an engine; vendored code has a place, a license, a version and an update script; a skill that vendors carries a `CREDITS.md`; a skill may ship `examples/`. The writing checks skip vendored code and license files, and `node --check` runs on every `.mjs`.
+
 ## 0.3.0
 
 - The repository becomes a collection: the root README is an index, one line per skill, and introduces the collection's scope (design systems, interfaces, motion, agent workflows).
