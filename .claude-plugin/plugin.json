@@ -1,7 +1,7 @@
 {
   "name": "grounded",
   "description": "Agent skills for design engineers: design systems, interfaces, motion, and the workflows that let agents build them without guessing.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "Noé Chagué",
     "url": "https://noechague.com"
@@ -15,6 +15,8 @@
     "interfaces",
     "agents",
     "ai-ready",
-    "motion"
+    "motion",
+    "video",
+    "showcase"
   ]
 }
