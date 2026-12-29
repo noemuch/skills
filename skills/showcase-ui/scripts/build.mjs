@@ -30,8 +30,8 @@ const page = `<!DOCTYPE html>
 /* What the browser itself draws for a state the capture recorded. Before the captured styles and without weight,
    so that any rule of the component wins, as it does over the browser's own. */
 :where(#sc-mount [data-sc-focus-visible]) { outline: auto 1px -webkit-focus-ring-color; }
-/* The scheme of the capture, for a page that names none: a rule or a class of the page still decides. */
-:where(html) { color-scheme: ${snapshot.scheme === "dark" ? "dark" : "light"}; }
+/* The scheme the page used at capture: a rule or a class of the page still decides. */
+:where(html) { color-scheme: ${(snapshot.used ?? snapshot.scheme) === "dark" ? "dark" : "light"}; }
 </style>
 <style id="subject-styles">
 ${inStyle(css)}

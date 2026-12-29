@@ -121,6 +121,7 @@ Consequences to apply:
 | `channel-order` | error | A channel is written at a time earlier than its last write |
 | `typing` | error | `kit.type` got a different number of characters and times |
 | `reflow` | error | Two rows of one step share a key, or the host is a table |
+| `glide` | error | A step of `kit.glide` names no row: `to` is missing or outside the rows |
 | `ground` | error | `ground` is not a colour the browser reads |
 | `held-shot` | warn | A shot lasts under 2 s or over 9 s |
 | `drift` | warn | A shot zooms by more than 1.25x or travels more than 30% of the frame width |

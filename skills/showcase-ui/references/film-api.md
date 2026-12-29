@@ -63,7 +63,7 @@ showcase.film({
 | `s.curve(name, [x1, y1, x2, y2])` | An easing function from a `cubic-bezier()` token, or from the fallback |
 | `s.init`, `s.to`, `s.val`, `s.cut`, `s.has` | Channels, below |
 | `s.bind`, `s.show`, `s.hide` | Elements driven by channels, below |
-| `s.onFrame(fn)` | Adds `fn(t)` to the frame hooks |
+| `s.onFrame(fn)` | Adds `fn(t)` to the frame hooks. The state helpers (`become`, `attr`, `swap`) run before every other hook of a frame |
 | `s.E`, `s.bezier(x1, y1, x2, y2)`, `s.clamp(v, min = 0, max = 1)` | Easings and helpers |
 | `s.ISO` | `{ pitch: 46, yaw: -21 }`: the tilted view, spread into a shot |
 | `s.fitZ(margin = 0.085)` | The zoom at which the whole subject sits in the frame with that share of the frame free on each side |

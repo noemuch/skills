@@ -69,6 +69,24 @@
   // An element is bound once and may answer to several keys: their channels combine, so two helpers that move
   // the same element never overwrite each other. What the element carried inline is kept and comes back at rest.
   const has = (name) => name in chans;
+  // What the engine itself writes inline on an element is its own: a captured state applied to that element
+  // (`become`) leaves those properties alone, whatever the state declares.
+  const owned = new WeakMap();
+  const SIDES = ["top", "right", "bottom", "left"];
+  const own = (el, ...props) => {
+    let set = owned.get(el);
+    if (!set) owned.set(el, (set = new Set()));
+    for (const prop of props) set.add(prop);
+  };
+  const owns = (el, prop) => {
+    const set = owned.get(el);
+    if (!set) return false;
+    for (const p of set) {
+      if (p === prop || prop.startsWith(`${p}-`) || p.startsWith(`${prop}-`)) return true;
+      if ((p === "inset" && SIDES.includes(prop)) || (prop === "inset" && SIDES.includes(p))) return true;
+    }
+    return false;
+  };
   const bound = [];
   const entryOf = new WeakMap();
   let keySeq = 0;
@@ -85,6 +103,7 @@
         const held = [...props].map((p) => [p, cs[p]]);
         for (const [p, v] of held) if (typeof v === "string" && v !== "") el.style[p] = v;
         el.style.setProperty("animation", "none", "important");
+        own(el, "animation", ...held.map(([p]) => p.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)));
       }
       // The parts of a translate, read outside its parentheses.
       const parts = (value) => {
@@ -252,15 +271,20 @@
     let off = seat();
     if (Math.max(off.place, off.height) > 0.5) {
       const pin = { position: "relative", inset: "auto", margin: "0", translate: "none", transform: "none", "max-width": "none", "box-sizing": "border-box" };
+      const cs = getComputedStyle(subject);
+      // A subject its page took out of the flow, or laid out as an item of a flex or grid parent, kept the
+      // margins of its content inside its box and was a block whatever its own display: both are restated,
+      // since the film puts it back in the flow.
+      if (cs.position === "absolute" || cs.position === "fixed" || snapshot.item) pin.display = cs.display === "block" ? "flow-root" : cs.display;
       // The limits of a content-box subject are counted without its padding and border: they are restated
       // for the border box the pin sets.
-      const cs = getComputedStyle(subject);
       if (cs.boxSizing === "content-box") {
         const frame = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((sum, p) => sum + parseFloat(cs[p]), 0);
         for (const [prop, value] of [["max-height", cs.maxHeight], ["min-height", cs.minHeight]]) if (/px$/.test(value) && parseFloat(value) > 0) subject.style.setProperty(prop, `${parseFloat(value) + frame}px`, "important");
       }
       for (const [k, v] of Object.entries(pin)) subject.style.setProperty(k, v, "important");
       subject.style.setProperty("width", `${size.w}px`, "important");
+      own(subject, ...Object.keys(pin), "width", "height", "max-height", "min-height");
       off = seat();
       // A margin of the content that passes through the subject pushes it down in the mount, where it passed
       // through the page as well: the subject is brought back to the top.
@@ -341,6 +365,9 @@
       return bezier(...(m ? m[1].split(",").map(Number) : fallback));
     };
 
+    // States are applied before anything that moves: a helper that draws over an element each frame then
+    // draws over the state of that frame, in whatever order the film called the two.
+    const early = [];
     const hooks = [];
     const s = {
       W,
@@ -357,6 +384,8 @@
       html: fromHtml,
       settle,
       drive: (el) => driven.add(el),
+      own,
+      owns,
       rect,
       token,
       seconds,
@@ -373,7 +402,7 @@
       bezier,
       clamp,
       ISO: { pitch: 46, yaw: -21 },
-      onFrame: (fn) => hooks.push(fn),
+      onFrame: (fn, { first = false } = {}) => (first ? early : hooks).push(fn),
       problem,
       // The zoom at which the whole subject sits in the frame with `margin` of the frame left on each side.
       fitZ: (margin = 0.085) => Math.min((W * (1 - 2 * margin)) / size.w, (H * (1 - 2 * margin)) / size.h),
@@ -477,6 +506,7 @@
         st.transform = sc !== 1 ? `${base.transform}scale(${sc.toFixed(4)})` : own.transform;
         st.filter = bl > 0.05 ? `${base.filter}blur(${bl.toFixed(2)}px)` : own.filter;
       }
+      for (const fn of early) fn(t);
       for (const fn of hooks) fn(t);
       def.frame?.(t, s);
 

@@ -122,6 +122,7 @@
       const scrolled = { x: home.scrollLeft, y: home.scrollTop };
       if (getComputedStyle(home).position === "static") home.style.position = "relative";
       home.style.isolation = "isolate";
+      s.own(home, "position", "isolation");
       const el = document.createElement("div");
       el.className = "sc-glide";
       el.style.cssText = "position:absolute;left:0;top:0;z-index:-1;margin:0;pointer-events:none";
@@ -144,6 +145,10 @@
       init(`${key}.i`, start);
       init(`${key}.f`, start);
       for (const step of steps) {
+        if (!Number.isFinite(step.to) || step.to < 0 || step.to > places.length - 1) {
+          s.problem("error", "glide", `glide() got a step to "${step.to}": "to" is the index of a row, from 0 to ${places.length - 1}`);
+          continue;
+        }
         to(`${key}.i`, step.t, dur, step.to, ease);
         // The focus leaves a little before the highlight and settles a little after it.
         to(`${key}.f`, step.t - 0.1, 0.7, step.to, E.inOut);
@@ -206,6 +211,7 @@
       if (fade) {
         el.classList.add("sc-fade");
         el.style.setProperty("--sc-fade", `${fade}px`);
+        s.own(el, "--sc-fade", "--sc-ft", "--sc-fb");
       }
       s.onFrame((t) => {
         const y = val(`${key}.y`, t);
@@ -228,7 +234,7 @@
         current = markup;
         el.innerHTML = markup;
         s.settle(el);
-      });
+      }, { first: true });
     };
 
     // Sets or removes an attribute at given times: `steps` is [{ t, value }], `value` null removes it.
@@ -240,7 +246,7 @@
         if (value === null || value === undefined) {
           if (el.hasAttribute(name)) el.removeAttribute(name);
         } else if (el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value));
-      });
+      }, { first: true });
     };
 
     // Gives `el` a captured state from a given time on: `steps` is [{ t, html }], `html` the captured markup of
@@ -302,13 +308,13 @@
         for (const name of el.getAttributeNames()) if (name !== "style" && !(name in look.attrs)) el.removeAttribute(name);
         for (const [name, value] of Object.entries(look.attrs)) if (el.getAttribute(name) !== value) el.setAttribute(name, value);
         // Everything a look declares is cleared, then the current look is written in its own order, so a
-        // shorthand and one of its longhands land as the state wrote them. What the engine pinned stays.
-        const free = [...managed].filter((prop) => el.style.getPropertyPriority(prop) !== "important" || looks.slice(1).some((any) => any.style[prop]?.[1] === "important"));
+        // shorthand and one of its longhands land as the state wrote them. What the engine wrote stays.
+        const free = [...managed].filter((prop) => !s.owns(el, prop));
         for (const prop of free) el.style.removeProperty(prop);
         for (const [prop, next] of Object.entries(look.style)) if (free.includes(prop)) el.style.setProperty(prop, next[0], next[1]);
         if (children && el.innerHTML !== look.inner) el.innerHTML = look.inner;
         s.settle(el);
-      });
+      }, { first: true });
     };
 
     // Fade through: what is on screen leaves in a short beat, what replaces it arrives in a slightly longer one.
@@ -346,6 +352,7 @@
       const heightAt = (k) => clamp(reach(k) + slack, empty, ceiling);
       Object.assign(host.style, { position: "relative", boxSizing: "border-box", height: `${hr.h}px` });
       if (follows) host.style.maxHeight = "none";
+      s.own(host, "position", "box-sizing", "height", "max-height");
       const entries = new Map();
       steps.forEach((step, k) => {
         const seen = new Set();
@@ -357,7 +364,11 @@
           let entry = entries.get(row.key);
           if (!entry) {
             Object.assign(el.style, { position: "absolute", left: `${row.x - ox}px`, top: "0", width: `${row.w}px`, margin: "0" });
+            s.own(el, "position", "left", "top", "width", "margin");
             host.append(el);
+            // The captured width is the row's border box: a content-box row is given its content width.
+            const rs = getComputedStyle(el);
+            if (rs.boxSizing === "content-box") el.style.width = `${row.w - ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((sum, p) => sum + parseFloat(rs[p]), 0)}px`;
             // The place of a row lives on a key of its own: the row's public key rests at 0, as any element's.
             entry = { el, chan: bind(el, uid("row")), key: bind(el), variants: [], cur: el.innerHTML };
             entries.set(row.key, entry);

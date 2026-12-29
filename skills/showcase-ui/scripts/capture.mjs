@@ -281,7 +281,12 @@ const meta = await page.evaluate(
     };
     const ancestors = [];
     for (let node = document.querySelector(subject).parentElement; node && node !== document.documentElement; node = node.parentElement) ancestors.unshift(keep(node));
-    return { sheets, root: keep(document.documentElement), ancestors, title: document.title, missing: [...(window.__scMissing ?? [])] };
+    // An item of a flex or grid parent is a block that keeps the margins of its content, whatever its display.
+    const item = /flex|grid/.test(getComputedStyle(document.querySelector(subject)?.parentElement ?? document.body).display);
+    // The scheme the page uses: the one its root names, else the one its meta names, else light.
+    const named = getComputedStyle(document.documentElement).colorScheme;
+    const naming = named === "normal" ? (document.querySelector('meta[name="color-scheme"]')?.content ?? "") : named;
+    return { sheets, root: keep(document.documentElement), ancestors, title: document.title, missing: [...(window.__scMissing ?? [])], naming, item };
   },
   { subject: plan.subject, STATES },
 );
@@ -407,7 +412,7 @@ css = css.replace(new RegExp(`(?<!\\\\)(?<!\\((?:any-)?hover)(?<!::[\\w-]+(?:\\(
   ahead.lastIndex = offset + match.length;
   if (ahead.exec(whole)?.[0] !== "{") return match;
   const back = Math.max(whole.lastIndexOf("{", offset), whole.lastIndexOf("}", offset), whole.lastIndexOf(";", offset));
-  return /^\s*@/.test(whole.slice(back + 1, back + 24)) ? match : `[data-sc-${name}]`;
+  return /^(?:\s|\/\*\*\/)*@/.test(whole.slice(back + 1, offset)) ? match : `[data-sc-${name}]`;
 });
 // The film is in the colour scheme of its capture, whatever the machine that plays or renders it prefers.
 const scheme = plan.scheme === "dark" ? "dark" : "light";
@@ -439,7 +444,10 @@ if (meta.missing.length) {
 }
 await browser.close();
 
-const snapshot = { title: plan.title ?? meta.title, url, subject: plan.subject, viewport, scheme, root: meta.root, ancestors: meta.ancestors, css, states: captured };
+// A page that names both schemes follows the viewer, here the plan; one that names none is light.
+const says = { light: /\blight\b/.test(meta.naming), dark: /\bdark\b/.test(meta.naming) };
+const used = says.dark && says.light ? scheme : says.dark ? "dark" : "light";
+const snapshot = { title: plan.title ?? meta.title, url, subject: plan.subject, viewport, scheme, used, item: meta.item, root: meta.root, ancestors: meta.ancestors, css, states: captured };
 const out = path.join(outDir, "snapshot.json");
 fs.writeFileSync(out, JSON.stringify(snapshot));
 console.log(`${out}  ${(fs.statSync(out).size / 1024).toFixed(0)} KB`);
